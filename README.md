@@ -16,7 +16,34 @@ This pipeline was developed and executed on the Washington State University High
 - Reference genome (Setaria viridis Me34V --> Whole Genome Sequence)
 - Paired-end sequencing FASTQ files (Family 173 NMU line --> forward and reverse whole genome sequence) 
 ## Usage: 
-1. Usage: Include example commands and/or screenshots showing how the scripts are meant to be used and in what order. 
+**Step 1: Fastp - Cleaning sequencing reads**
+
+fastp -i sample_1_fwd_read.fastq.gz -I sample_1_rev_read.fastq.gz --stdout \
+      --detect_adapter_for_pe --length_required 50 |
+      
+**Step 2: BWA-MEM2 - cleaning the sequencing reads**
+
+bwa-mem2 mem -p -R '@RG\tID:sample_1\tSM:sample_1' SvME34v.fasta - |
+
+**Step 3: Samtools - Add mate information (confirm that reads are correctly located and paried), sort, mark duplicates and index the BAM file**
+
+samtools collate -O - |
+samtools fixmate -m - - |
+samtools sort - |
+samtools markdup - sample_1.sorted.bam 
+samtools index sample_1.sorted.bam
+
+**Step 4: BCFtools - Identify SNP variants, determine genotypes for each sample, and index the vcf file followed by filtering of variant SNPs and extracting allele-depth and genotype information**
+
+bcftools mpileup -f SvME34v.fasta -Q 20 -q 20 -C 50 -d 500 -a AD,ADF,ADR \
+    sample_1.sorted.bam sample_2.sorted.bam sample_3.sorted.bam |
+bcftools call -mv -a GQ -Oz -o calls.vcf.gz 
+bcftools index -t calls.vcf.gz
+bcftools view -m2 -M2 -v snps -i 'QUAL>=20' calls.vcf.gz |
+bcftools query -H -f '%CHROM\t%POS\t%REF\t%ALT\t%QUAL\t%INFO/DP[\t%SAMPLE\t%AD\t%ADF\t%ADR\t%GT\t%GQ]\n' \
+  > calls.allele_depths.tab
+
+
 ## Output:
 - output file: .tab
 tab delimited file containing:
