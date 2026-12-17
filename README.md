@@ -13,7 +13,7 @@ This pipeline was developed and executed on the Washington State University High
 - module load samtools/1.21
 - module load bcftools/1.20.0
 ### Input files:
-- Reference genome (Setaria viridis Me34V --> Whole Genome Sequence)
+- Reference genome (Setaria viridis Me34V --> Whole Genome Sequence
 - Paired-end sequencing FASTQ files (Family 173 NMU line --> forward and reverse whole genome sequence) 
 ## Usage: 
 **Step 1: Fastp - Cleaning sequencing reads**
